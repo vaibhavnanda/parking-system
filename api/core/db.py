@@ -4,7 +4,7 @@ from typing import AsyncGenerator
 from loguru import logger
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
-from core.config import get_settings
+from api.core.config import get_settings
 
 settings = get_settings()
 
@@ -29,23 +29,23 @@ class AsyncPostgresTransactionSessionManager:
             bind=async_engine, class_=AsyncSession, expire_on_commit=False
         )
 
-    async def get_session(self) -> AsyncGenerator[AsyncSession, None]:
-        session: AsyncSession = self._session_factory()
+    async def __aenter__(self):
+        self.session = self._session_factory()
+        return self.session
+
+    async def __aexit__(self, exc_type, exc_val, exc_tb):
         try:
-            yield session
-            await session.commit()
+            if exc_type:
+                await self.session.rollback()
+            else:
+                await self.session.commit()
         except Exception as exc:
             logger.exception(
-                'Exception during DB session. Rolling back. Exception type: {}, Message: {}',
+                'Exception during DB session exit. Rolling back. Exception type: {}, Message: {}',
                 type(exc).__name__,
                 str(exc),
             )
-            await session.rollback()
+            await self.session.rollback()
             raise
         finally:
-            await session.close()
-
-    __call__ = asynccontextmanager(get_session)
-
-
-get_session = AsyncPostgresTransactionSessionManager().get_session
+            await self.session.close()

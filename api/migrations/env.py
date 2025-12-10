@@ -5,9 +5,9 @@ from alembic import context
 from sqlalchemy import Connection
 from sqlalchemy.ext.asyncio import AsyncEngine, create_async_engine
 
-from core.config import get_settings
-from core.mixins import Base
-from core.models import User  # noqa: F401 - Import models for Alembic autogenerate
+from api.core.config import get_settings
+from api.core.mixins import Base
+from api.core.models import User  # noqa: F401 - Import models for Alembic autogenerate
 
 settings = get_settings()
 

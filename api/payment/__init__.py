@@ -5,7 +5,8 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 import stripe
 
-from core.config import get_settings
+from api.core.config import get_settings
+from api.payment.routes import router as payment_router
 
 settings = get_settings()
 
@@ -22,6 +23,9 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+# Include payment routes
+app.include_router(payment_router)
 
 
 @app.get("/")
